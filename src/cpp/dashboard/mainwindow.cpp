@@ -21,6 +21,7 @@
 #include <QTableWidgetItem>
 #include <QHeaderView>
 #include <QAbstractItemView>
+#include <QStyle>
 #include <QWidget>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -509,6 +510,14 @@ void MainWindow::createPages()
 
     QLabel *modeLabel = new QLabel("Simulation Scenario:");
 
+    modeLabel->setStyleSheet(
+    "color: #0f172a;"
+    "font-size: 13px;"
+    "font-weight: 600;"
+    );
+
+    modeLabel->setMinimumWidth(125);
+
     liveScenarioSelector = new QComboBox();
 
     liveScenarioSelector->addItem(
@@ -524,6 +533,11 @@ void MainWindow::createPages()
     liveScenarioSelector->addItem(
     "Invalid Traffic Test",
     "invalid_traffic"
+    );
+    
+    liveScenarioSelector->addItem(
+    "Combined Simulation",
+    "combined"
     );
 
     liveScenarioSelector->setMinimumWidth(250);
@@ -543,6 +557,8 @@ void MainWindow::createPages()
     "border: 1px solid #2563eb;"
     "}"
     "QComboBox::drop-down {"
+    "subcontrol-origin: padding;"
+    "subcontrol-position: top right;"
     "width: 30px;"
     "border: none;"
     "background-color: #f1f5f9;"
@@ -3525,6 +3541,9 @@ alertsLayout->addStretch();
                 scenario = "Pump OFF";
             else if (baseName.startsWith("VoltGuard_Invalid_Traffic_Test_"))
                 scenario = "Invalid Traffic Test";
+            else if (baseName.startsWith("VoltGuard_Combined_Simulation_") ||
+                baseName.startsWith("VoltGuard_Other_Scenario_"))
+                    scenario = "Combined Simulation";
 
             liveReportHistoryTable->insertRow(row);
 
@@ -4942,9 +4961,19 @@ if (trafficHistoryTable != nullptr)
     }
 
     // Update scenario and connection information.
+    if (liveSessionScenario == "combined")
+    {
     liveScenarioLabel->setText(
-        root.value("scenario_description").toString()
+        "Active Scenarios: Normal Filling | "
+        "Pump OFF Consumption | Invalid Traffic"
     );
+    }
+    else
+    {
+    liveScenarioLabel->setText(
+        "Active Scenario: " + root.value("scenario_description").toString()
+    );
+    }
 
     lastLiveSampleAt = QDateTime::currentDateTime();
 
@@ -4986,7 +5015,16 @@ void MainWindow::startLiveSimulation()
         return;
     }
 
-    const QString scenario = "combined";
+    const QString scenario =
+    liveScenarioSelector->currentData().toString();
+
+    if (scenario.isEmpty())
+    {
+    liveConnectionLabel->setText(
+        "ERROR: No simulation scenario selected."
+    );
+    return;
+    }
 
     // Reset the previous live session.
     liveOutputBuffer.clear();
@@ -4997,10 +5035,19 @@ void MainWindow::startLiveSimulation()
     "font-size: 14px;"
     "font-weight: bold;"
     );
+    if (scenario == "combined")
+    {
     liveScenarioLabel->setText(
-    "Active Scenarios: Normal Filling | "
-    "Pump OFF Consumption | Invalid Traffic"
+        "Active Scenarios: Normal Filling | "
+        "Pump OFF Consumption | Invalid Traffic"
     );
+    }
+    else
+    {  
+    liveScenarioLabel->setText(
+        "Active Scenario: " + liveScenarioSelector->currentText()
+    );
+    }
 
     tankVolumeValueLabel->setText("--");
     tankLevelValueLabel->setText("--");
@@ -5076,6 +5123,7 @@ liveDataWatchdog->start();
 
     startSimulationButton->setEnabled(false);
     stopSimulationButton->setEnabled(true);
+    liveScenarioSelector->setEnabled(false);
 
     liveSimulationProcess->start(
         pythonExecutable,
@@ -5180,6 +5228,9 @@ if (validationValueLabel != nullptr)
 
     if (stopSimulationButton != nullptr)
         stopSimulationButton->setEnabled(false);
+    
+    if (liveScenarioSelector != nullptr)
+    liveScenarioSelector->setEnabled(true);
 
     // Update connection status.
     if (liveConnectionLabel != nullptr)
@@ -5218,6 +5269,7 @@ void MainWindow::updateLiveConnectionStatus()
 
         startSimulationButton->setEnabled(true);
         stopSimulationButton->setEnabled(false);
+        liveScenarioSelector->setEnabled(true);
 
         return;
     }

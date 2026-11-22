@@ -178,6 +178,7 @@ def build_live_session_report(payload, output_directory):
     "normal_filling": "Normal_Tank_Filling",
     "pump_off_consumption": "Pump_Off",
     "invalid_traffic": "Invalid_Traffic_Test",
+    "combined": "Combined_Simulation",
     }
 
     scenario_filename = scenario_names.get(
